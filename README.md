@@ -14,7 +14,8 @@ BITS Pilani Dubai, CS F415 Data Mining, Semester I 2026-27. Team: Chaitanya Nark
 | Feature table (244 rows x 17 features) | Done: built in Athena, exported to `results/features/features.parquet` |
 | Station graph (`edges.csv`) | Done: `reference/` holds `stations.csv`, `line_order.csv` and `edges.csv` (244 spatial + 191 temporal links), built by `scripts/build_stations.py` and `scripts/build_edges.py` |
 | Validation labels | Done: 12 web-sourced labels in `results/hand_labels.csv` |
-| Five clustering methods and evaluation | Ward done: `notebooks/04_ward.ipynb` |
+| Clustering methods | Done: K-means `03`, Ward `04`, DBSCAN `05`, spectral and ST-GRSC `06`, Leiden + mix `08` (notebooks/) |
+| Comparison of all methods | Done: `notebooks/08_leiden_profiling.ipynb`, tables under [Results](#results) |
 
 ## Repository layout
 
@@ -269,7 +270,61 @@ Clustering has no answer key, so 12 well-known stations were given an expected t
 
 ## Results
 
-## Hierarchical( Ward) 
+### Comparison of all methods
+
+From `notebooks/08_leiden_profiling.ipynb`. Every method is refitted on the same 244 x 17 matrix read from S3, and scored the same way. Stability is the mean adjusted Rand index (ARI) over 20 resamples, each keeping 80% of the physical stations, with the standard deviation shown after ±. "Stations changing" counts stations that move to a different group between consecutive windows. BPGC and Adaptive BPGC are experiments, refitted from their branch notebooks (`feature/bpgc-clustering`, `feature/adaptive-bpgc`). The table to use in the report is not decided yet.
+
+**Table 1. Main comparison**
+
+| Method | Groups | Silhouette ↑ | Davies–Bouldin ↓ | Calinski–Harabasz ↑ | SSE ↓ | Stability ARI ↑ | Stations changing ↓ |
+|---|---|---|---|---|---|---|---|
+| K-means | 6 | 0.270 | 1.313 | 90.9 | 1426 | 0.93 ± 0.04 | 16 |
+| Ward | 6 | 0.278 | 1.315 | 81.8 | 1526 | 0.75 ± 0.12 | 8 |
+| Spectral | 6 | 0.252 | 1.479 | 77.6 | 1577 | 0.72 ± 0.14 | 25 |
+| ST-GRSC (Report 1 proposal) | 6 | 0.230 | 1.511 | 72.6 | 1643 | 0.70 ± 0.15 | 26 |
+| GMM (diagonal) | 6 | 0.196 | 1.522 | 85.4 | 1485 | 0.75 ± 0.09 | 10 |
+| BPGC (experiment) | 6 | 0.242 | 1.332 | 82.0 | 1523 | 0.82 ± 0.10 | 20 |
+| Adaptive BPGC (experiment) | 6 | 0.232 | 1.404 | 78.7 | 1564 | 0.76 ± 0.09 | 23 |
+| Leiden + mix | 8 | 0.218 | 1.345 | 72.2 | 1320 | 0.82 ± 0.10 | 12 |
+| DBSCAN | 2 + 33 noise | 0.281 | 0.867 | 19.3 | 2896 | not refitted | 11 |
+
+Leiden has 8 communities and the others 6, so its SSE and Calinski–Harabasz are not directly comparable. DBSCAN's silhouette and Davies–Bouldin leave out its 33 noise rows; its own stability is in `05_dbscan.ipynb`.
+
+**Table 2. ST-GRSC ablation** (α = 0.98, k = 6, same stability protocol)
+
+| Variant | Silhouette | Davies–Bouldin | Stability ARI | Stations changing | ARI vs plain spectral |
+|---|---|---|---|---|---|
+| No graph (plain spectral) | 0.252 | 1.479 | 0.72 | 25 | 1.00 |
+| Spatial links only | 0.192 | 1.551 | 0.71 | 24 | 0.54 |
+| Temporal links only | 0.252 | 1.422 | 0.76 | 21 | 0.87 |
+| Spatial + temporal (ST-GRSC) | 0.230 | 1.511 | 0.70 | 26 | 0.82 |
+
+**Table 3. Normalised cut and agreement on the metro graph**
+
+Normalised cut is measured on one common graph: the dense behavioural similarity used by plain spectral clustering (RBF kernel, σ = median pairwise distance, no map links). The ratio divides by (groups − 1), so about 1 means no structure and lower is better. Agreement is the share of `reference/edges.csv` links whose two ends share a group, adjusted for group sizes. It is circular for methods that use those links (ST-GRSC: both kinds; BPGC and Adaptive BPGC: spatial).
+
+| Method | Groups | NCut ratio ↓ | Spatial agreement (adjusted) | Temporal agreement (adjusted) |
+|---|---|---|---|---|
+| K-means | 6 | 0.925 | 0.22 | 0.86 |
+| Ward | 6 | 0.929 | 0.32 | 0.95 |
+| GMM | 6 | 0.927 | 0.18 | 0.91 |
+| Spectral | 6 | 0.932 | 0.19 | 0.75 |
+| ST-GRSC | 6 | 0.934 | 0.27 | 0.75 |
+| BPGC (experiment) | 6 | 0.929 | 0.40 | 0.84 |
+| Adaptive BPGC (experiment) | 6 | 0.931 | 0.40 | 0.79 |
+| Leiden + mix | 8 | 0.945 | 0.21 | 0.93 |
+| DBSCAN (noise as one group) | 3 | 0.972 | 0.07 | 0.71 |
+
+**Reconciliation with the original notebooks.**
+- **K-means, Ward and Leiden:** the refits match the saved label files exactly (ARI 1.00).
+- **Spectral and ST-GRSC:** the refits are 96–97% the same as the files saved by `06_spectral_stgrsc.ipynb`. The silhouettes there are 0.247 and 0.234, against 0.252 and 0.230 here. The row order differs between the two notebooks.
+- **BPGC and Adaptive BPGC:** their branch notebooks reported silhouette 0.243 and 0.264, and stability 0.84 and 0.67. Adaptive BPGC moves noticeably between runs.
+
+All values are in `results/metrics/all_methods_comparison.csv`, `stgrsc_ablation_common.csv`, `graph_checks_common.csv` and `reconciliation_refit_vs_saved.csv`.
+
+### Hierarchical (Ward)
+
+
 `notebooks/04_ward.ipynb`. Ward linkage on the 244 x 17 z-scored feature table,
 cut at every k from 2 to 10.
 
