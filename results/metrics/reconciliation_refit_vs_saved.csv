@@ -1,0 +1,8 @@
+method,saved_file,saved_clusters,saved_silhouette,refit_silhouette,ari_refit_vs_saved,note
+K-means (k=6),kmeans.parquet,6.0,0.2696,0.2696,1.0,
+Ward (k=6),ward.parquet,6.0,0.2785,0.2785,1.0,
+Spectral (k=6),spectral.parquet,6.0,0.2466,0.252,0.9635,
+ST-GRSC (a=0.98),stgrsc.parquet,6.0,0.2345,0.23,0.9703,
+Leiden + mix (res=0.75),leiden.parquet,8.0,0.2176,0.2176,1.0,
+BPGC (lambda=1) [experiment],none (branch feature/bpgc-clustering),,0.2428,,,"reported stability 0.8408 (20 runs, 10 restarts)"
+Adaptive BPGC (lambda=4) [experiment],none (branch feature/adaptive-bpgc),,0.2637,,,"reported stability 0.6685 (20 runs, 10 restarts)"

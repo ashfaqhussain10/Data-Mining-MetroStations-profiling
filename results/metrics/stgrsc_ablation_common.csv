@@ -1,0 +1,5 @@
+method,clusters,silhouette,davies_bouldin,calinski_harabasz,sse,stability_ari,stability_sd,stability_runs,stations_changing,switches,ari_vs_no_graph
+No graph (plain spectral),6,0.252,1.4792,77.5919,1577.1367,0.7153,0.1369,20,25,44,1.0
+Spatial only,6,0.1917,1.5514,66.0374,1737.4976,0.7134,0.117,20,24,45,0.5436
+Temporal only,6,0.2523,1.4216,81.0139,1535.1744,0.7577,0.1212,20,21,31,0.8742
+Spatial + temporal (ST-GRSC),6,0.23,1.5113,72.6031,1642.5934,0.696,0.1526,20,26,46,0.8182
